@@ -10,6 +10,12 @@ async function grab(url, tell) { // download with progress, because the model is
   for (;;) { const {done, value} = await read.read(); if (done) break; parts.push(value); n += value.length; tell?.(n); }
   const all = new Uint8Array(n); let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all;
 }
+async function numbers(name, tell) { // claude.ai does not serve .bin files, so there the same numbers come as text
+  try { return await grab(name + '.bin', n => tell?.(n)); } catch (e) {}
+  const text = JSON.parse(new TextDecoder().decode(await grab(name + '64.json', n => tell?.(n * .75))));
+  const parts = text.map(t => Uint8Array.from(atob(t), c => c.charCodeAt(0))), all = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0; for (const p of parts) { all.set(p, o); o += p.length; } return all;
+}
 
 // BirdNET looks at two pictures of the sound: low notes up to 3 kHz, and high notes from 0.5 to 15 kHz.
 function maker(N, hop, bands, mag) {
@@ -43,13 +49,12 @@ async function fingerprint(y) {
 
 async function load() {
   tf.wasm.setWasmPaths(new URL('./', self.location.href).href);
-  const info = await (await fetch('net.json')).json(), total = 12290736;
-  const bytes = await grab('net.bin', n => postMessage({type: 'load', part: Math.min(1, n / total)}));
+  const total = 12290736, [info, head, bytes] = await Promise.all([fetch('net.json').then(r => r.json()), numbers('head'), numbers('net', n => postMessage({type: 'load', part: Math.min(1, n / total)}))]);
   for (const kind of ['wasm', 'webgl', 'cpu']) { try { if (await tf.setBackend(kind)) { await tf.ready(); break; } } catch (e) {} }
   net = await tf.loadLayersModel(tf.io.fromMemory({modelTopology: info.topology, weightSpecs: info.weights, weightData: bytes.buffer}));
   mel = [maker(2048, 278, info.mel.low, info.mag[0]), maker(1024, 280, info.mel.high, info.mag[1])];
   const t = performance.now(); await fingerprint(new Float32Array(LEN).map((_, i) => Math.sin(i * .3) * .1));
-  postMessage({type: 'ready', engine: tf.getBackend(), ms: Math.round(performance.now() - t)});
+  postMessage({type: 'ready', engine: tf.getBackend(), ms: Math.round(performance.now() - t), head: head.buffer}, [head.buffer]);
 }
 const ready = load().catch(e => postMessage({type: 'fail', why: String(e?.message || e)}));
 

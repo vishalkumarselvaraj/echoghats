@@ -43,9 +43,9 @@ const half = u => { const s = u & 0x8000 ? -1 : 1, e = u >> 10 & 31, f = u & 102
 function wake() {
   return waking ||= new Promise((ok, no) => {
     ear = new Worker('ear/ear.js'); ear.onerror = e => no(new Error(e.message || 'The listening part could not start'));
-    ear.onmessage = ({data: d}) => { if (d.type === 'load') ses?.wait?.(d.part); else if (d.type === 'ready') { engine = d.engine; ok(); } else if (d.type === 'fail') no(new Error(d.why)); else { asks.get(d.id)?.(d); asks.delete(d.id); } };
-  }).then(async () => {
-    const [names, b] = await Promise.all([fetch('ear/head.json').then(r => r.json()), fetch('ear/head.bin').then(r => r.arrayBuffer())]), u = new Uint16Array(b), n = names.other.length + names.birds.length;
+    ear.onmessage = ({data: d}) => { if (d.type === 'load') ses?.wait?.(d.part); else if (d.type === 'ready') { engine = d.engine; ok(d.head); } else if (d.type === 'fail') no(new Error(d.why)); else { asks.get(d.id)?.(d); asks.delete(d.id); } };
+  }).then(async b => {
+    const names = await (await fetch('ear/head.json')).json(), u = new Uint16Array(b), n = names.other.length + names.birds.length;
     head = {...names, n, w: Float32Array.from(u.subarray(0, n * 1024), half), b: Float32Array.from(u.subarray(n * 1024), half)};
   }).catch(e => { waking = null; ear?.terminate(); throw e; });
 }
@@ -177,7 +177,9 @@ async function check(f) { // your own file, checked as fast as this computer can
   if (s === ses) finish(`Checked all ${n} pieces of ${f.name}: ${s.n.bird} named, ${s.n.unknown} unknown.${s.log ? ' The answers are on your dashboard.' : ''}`);
 }
 go.onclick = () => ses ? finish() : mic();
-const songs = Object.keys(CALLS), gap = (4 - songs.length % 4) % 4; // the first tiles are wider, so the wall has no holes
+// The clearest calls come first. On these recordings, BirdNET alone rarely gets the last four right.
+const ORDER = ['barfly1', 'malwoo1', 'bkcbul1', 'crbsun2', 'mawthr1', 'whbtre1', 'maghor2', 'crfbar1', 'niwpig1', 'plaflo1', 'rufbab3', 'wbbfly1'], place = c => (ORDER.indexOf(c) + 99) % 99;
+const songs = Object.keys(CALLS).sort((a, b) => place(a) - place(b)), gap = (4 - songs.length % 4) % 4; // the first tiles are wider, so the wall has no holes
 $('#lvPicks').innerHTML = songs.map((c, i) => `<button data-c="${c}" class="${i < gap ? 'wide' : ''}${PHOTOS[c] ? '' : ' np'}">${PHOTOS[c] ? `<img src="img/${c}.webp" alt="" loading="lazy" style="object-position:${PHOTOS[c].focus}">` : WAVE}<em>${PLAY}</em><b>${birdBy[c].name}</b></button>`).join('');
 $('#lvPicks').onclick = e => { const b = e.target.closest('button'); if (b) replay(b.dataset.c); };
 $('#lvFile').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (f) check(f); };
@@ -208,7 +210,7 @@ function unit(x) { const o = new Float32Array(x.length); for (let i = 0; i < x.l
 const pack = c => ({codes: c.codes, names: c.names, from: c.from, data: Array.from({length: Math.ceil(c.codes.length / 40)}, (_, k) => { const x = c.x.subarray(k * 40960, (k + 1) * 40960), u = new Uint8Array(Int16Array.from(x, v => Math.round(v * 32767)).buffer); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); })});
 const unpack = p => { const all = p.data.map(t => { const s = atob(t), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Int16Array(u.buffer); }), x = new Float32Array(p.codes.length * 1024); let o = 0; for (const a of all) { x.set(a, o); o += a.length; } return {codes: p.codes, names: p.names, from: p.from, x: unit(x)}; };
 function showCards(note) {
-  $('#cdNo').hidden = !!cards; $('#cdYes').hidden = !cards; if (cards) $('#cdYes p').textContent = `${cards.codes.length} ID cards are ready, made from ${(cards.from || 0).toLocaleString('en-IN')} training pieces. Names now come from EchoGhats, and each answer is saved to your dashboard.`; if (note != null) $('#cdMsg').textContent = note;
+  $('#cdNo').hidden = $('#lvHard').hidden = !!cards; $('#cdYes').hidden = !cards; if (cards) $('#cdYes p').textContent = `${cards.codes.length} ID cards are ready, made from ${(cards.from || 0).toLocaleString('en-IN')} training pieces. Names now come from EchoGhats, and each answer is saved to your dashboard.`; if (note != null) $('#cdMsg').textContent = note;
 }
 EG.useCards = p => { try { cards = p && p.codes?.length ? unpack(p) : null; } catch (e) { console.warn(e); } showCards(); };
 if (EG.saved) EG.useCards(EG.saved);
