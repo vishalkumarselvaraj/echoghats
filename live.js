@@ -211,6 +211,7 @@ function showCards(note) {
   $('#cdNo').hidden = !!cards; $('#cdYes').hidden = !cards; if (cards) $('#cdYes p').textContent = `${cards.codes.length} ID cards are ready, made from ${(cards.from || 0).toLocaleString('en-IN')} training pieces. Names now come from EchoGhats, and each answer is saved to your dashboard.`; if (note != null) $('#cdMsg').textContent = note;
 }
 EG.useCards = p => { try { cards = p && p.codes?.length ? unpack(p) : null; } catch (e) { console.warn(e); } showCards(); };
+if (EG.saved) EG.useCards(EG.saved);
 $('#cdFiles').onchange = async e => { const f = [...e.target.files]; e.target.value = ''; if (!f.length) return; $('#cdMsg').textContent = 'Making the ID cards'; try { const c = await makeCards(f); finish(); cards = c; showCards(''); $('#cdMsg').textContent = await keepCards(pack(c)); } catch (x) { $('#cdMsg').textContent = x.message + '.'; } };
 $('#cdSave').hidden = !here; // claude.ai does not let a page start a download
 $('#cdSave').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(pack(cards))], {type: 'application/json'})); a.download = 'cards.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };

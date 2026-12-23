@@ -316,7 +316,7 @@ const readCards = async () => { // the parts, put back together
 };
 
 window.claude?.use?.('db').then(d => {
-  if (!d) return; db = d; readCards().then(p => p && self.EG.useCards?.(p)).catch(e => console.warn(e));
+  if (!d) return; db = d; readCards().then(p => { if (p) self.EG.useCards ? self.EG.useCards(p) : self.EG.saved = p; }).catch(e => console.warn(e)); // live.js may load after this
   imports.forEach(saveImp);
   Object.entries(labels).forEach(([k, v]) => fire(db.doc('labels/' + idOf(k)).set({key: k, ...v})));
   const bad = e => console.warn(e);
