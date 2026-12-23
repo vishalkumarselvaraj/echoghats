@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EchoGhats dashboard</title>
+<meta name="claude:search" content="A photo-led bird sound website for the Western Ghats with five views: home, detections dashboard, endemic bird gallery, experiment results and a sound lab. A parakeet cut-out stands in front of a huge headline; bird sounds become spectrograms; detections sit on a map and timeline; people load their own results as CSV and name unknown calls. Bird photographs, deep forest green, mint and coral. Bioacoustics or wildlife conservation dashboard.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Tamil:wght@400..700&family=Funnel+Display:wght@400..800&family=Funnel+Sans:wght@400..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home" aria-label="EchoGhats home"><svg viewBox="0 0 34 28" aria-hidden="true"><rect x="0" y="18" width="4" height="10" rx="2"/><rect x="6" y="10" width="4" height="18" rx="2"/><rect x="12" y="2" width="4" height="26" rx="2"/><rect x="18" y="12" width="4" height="16" rx="2"/><rect x="24" y="6" width="4" height="22" rx="2"/><rect x="30" y="15" width="4" height="13" rx="2"/></svg><span>EchoGhats</span></a>
+  <nav aria-label="Main">
+    <a class="tab" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 3-4 5 9Z"/></svg>Home</a>
+    <a class="tab" href="#dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard</a>
+    <a class="tab" href="#birds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l5-1a5 5 0 0 1 9 1c1 3 3 5 6 7-6 2-12 2-14-3L7 12Z"/></svg>Birds</a>
+    <a class="tab" href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4v8H4zM10 4h4v16h-4zM16 9h4v11h-4z"/></svg>Results</a>
+    <a class="tab" href="#lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2v4H3zM7 6h2v12H7zM11 3h2v18h-2zM15 7h2v10h-2zM19 10h2v4h-2z"/></svg>Sound lab</a>
+  </nav>
+</header>
+
+<main>
+<!-- HOME -->
+<section class="view" id="v-home">
+  <div class="hero" id="hero">
+    <div class="clip"><div class="stage"><img src="img/hero.webp" alt="" fetchpriority="high"></div></div>
+    <canvas id="air" aria-hidden="true"></canvas>
+    <h1>Hearing <br>the birds <br>others miss</h1>
+    <div class="stage front"><img id="heroBird" src="img/hero-bird.webp" alt="Malabar Parakeet on a mossy branch" style="left:44.492%;top:10.486%;width:31.641%"></div>
+    <div class="hero-side">
+      <p id="heroTxt" aria-live="polite">EchoGhats listens to Western Ghats forest sound, names the birds it knows, and says “Unknown” when it is not sure.</p>
+      <p class="btns"><a class="btn mint" href="#dashboard">Open the dashboard</a><button class="btn glass" id="hear" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z"/></svg>Hear a real call</button></p>
+    </div>
+  </div>
+
+  <p class="say">In the hills of the Western Ghats <img src="img/say.webp" alt=""> live 18 birds <span id="sayBirds"></span> marked as found nowhere else. Many have only a few recordings, so normal tools miss them. EchoGhats learns each one from <canvas id="saySpec" aria-hidden="true"></canvas> a small set of calls.</p>
+
+  <div class="reel-head"><h2>Birds you can meet here</h2><p class="btns"><button class="round" id="prev" aria-label="Previous birds"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" id="next" aria-label="Next birds"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></p></div>
+  <div class="reel" id="reel" tabindex="0" aria-label="Bird photos"></div>
+
+  <div class="steps">
+    <div class="wrap">
+      <h2>From one call to one name</h2>
+      <p id="stepSrc"></p>
+    </div>
+    <canvas id="stepSpec" aria-hidden="true"></canvas>
+    <ol class="wrap" id="flow"></ol>
+  </div>
+
+  <div class="truth wrap">
+    <div class="truth-pic"><img id="truthPic" alt="" loading="lazy"></div>
+    <div class="truth-txt">
+      <h2>Tested in a real forest, scored honestly</h2>
+      <p>The system learned from 10,419 clear clips. Then it took its exam on 30,302 clips from the Anamalai and Palani Hills, where wind, insects and many birds overlap.</p>
+      <div class="flock" id="flock" role="img" aria-label="18 of 100 birds are filled in"></div>
+      <p><strong>18 of every 100</strong> forest clips got the right name with the best method. A blind guess among 104 birds would get about 1.</p>
+      <p><a class="btn dark" href="#results">See all the results</a></p>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<section class="view page" id="v-dashboard" hidden>
+  <div class="wrap titlerow">
+    <div><h1>Dashboard</h1><p id="srcNote"></p></div>
+    <button class="btn dark" id="openImport">Add my results</button>
+  </div>
+  <div class="wrap filters">
+    <label>Search<input id="q" type="search" placeholder="Bird, file or site"></label>
+    <label>Recording<select id="fFile"></select></label>
+    <label>Bird<select id="fBird"></select></label>
+    <label>Answer<select id="fStat"><option value="">All answers</option><option value="k">Named birds</option><option value="u">Unknown only</option></select></label>
+  </div>
+  <div class="wrap bento">
+    <div class="b-most" id="most"></div>
+    <div class="b-kpi" id="kpis"></div>
+    <div class="b-lane"><h2>What it heard, second by second</h2><p class="small" id="heardS"></p><div id="lane"></div><input id="snd" type="file" accept="audio/*,.ogg,.flac" hidden></div>
+    <div class="b-map"><svg id="map" role="img" aria-label="Map of the southern Western Ghats with detection sites"></svg><p id="mapNote"></p></div>
+    <div class="b-per"><h2>Pieces per bird</h2><div id="perBird"></div></div>
+    <div class="queue">
+      <div class="titlerow"><div><h2>Review queue</h2><p>“Unknown?” pieces wait here for a person to listen and give the right name.</p></div>
+      <button class="btn line" id="copyLabels" hidden>Copy my labels as CSV</button></div>
+      <div id="queue"></div>
+    </div>
+  </div>
+  <div class="wrap answers">
+    <h2>Every answer</h2>
+    <p class="small">Similarity is how close the sound is to that bird’s ID card. The mark on each bar is 0.629, the cut-off. Below it, the answer becomes “Unknown?”.</p>
+    <table><thead><tr><th>Bird</th><th>Similarity</th><th>At</th><th>Recording</th><th>Site</th><th>Analysed</th></tr></thead><tbody id="rows"></tbody></table>
+    <p><button class="btn line" id="more" hidden>Show more</button></p>
+  </div>
+</section>
+
+<!-- BIRDS -->
+<section class="view page" id="v-birds" hidden>
+  <div class="wrap titlerow">
+    <div><h1>18 birds of the Western Ghats</h1><p>These are the endemics in the project: birds marked as living only in this mountain range. Pick one to see it up close.</p></div>
+    <label class="find">Find a bird<input id="bq" type="search" placeholder="English, Tamil or code"></label>
+  </div>
+  <div class="plates" id="plates"></div>
+  <p class="wrap small">Scientific names follow the Tamil Nadu bird estimate 2025 list. Tamil names come from Tamil Wikipedia and are not yet checked against a second list. The endemic list is the project’s own marking and also needs a final check.</p>
+</section>
+
+<!-- RESULTS -->
+<section class="view page" id="v-results" hidden>
+  <div class="wrap"><h1>Naming birds in a real forest is hard</h1>
+  <p class="lead">These are the project’s own test scores from Weeks 3 to 5. Every clip came from a real forest, not a studio.</p></div>
+  <div class="wrap panel">
+    <div class="titlerow"><div><h2>The simplest method won the first round</h2><p class="small" id="gNote"></p></div><div class="seg" id="segG" role="group" aria-label="Bird group"></div></div>
+    <div id="bars" class="bars"></div>
+    <p class="small">Correct answers out of 100 forest clips, Weeks 3 and 4. “ID cards” means the plain average fingerprint of each bird, with no extra training. EfficientNet is from Week 3 and the other three from Week 4; all four kept 10% of the training files aside.</p>
+  </div>
+  <div class="wrap panel deep">
+    <div class="titlerow"><div><h2 id="kT"></h2><p id="kS"></p></div><div class="seg" id="segM" role="group" aria-label="Measure"></div></div>
+    <div class="chart"><svg id="line" role="img" aria-label="Line chart of scores by number of forest examples"></svg><div class="tip" id="tip" hidden></div></div>
+    <details><summary>See the numbers as a table</summary><div class="scroll" id="kTable"></div></details>
+  </div>
+  <div class="wrap why">
+    <div class="why-pic"><img id="whyPic" alt="" loading="lazy"></div>
+    <div>
+      <h2>Why “Unknown” matters</h2>
+      <p>Five birds were hidden during training. A good system should be less sure when it hears them. EfficientNet was <strong>more</strong> sure about the hidden birds than about birds it had learned.</p>
+      <div id="conf"></div>
+      <p>Our “Unknown” rule is not strong yet either. At the cut-off used in the app, it caught only 4 of every 100 hidden-bird clips. So “Unknown?” means “please check by ear”, not “new bird found”.</p>
+    </div>
+  </div>
+  <div class="wrap panel lil">
+    <h2>What we still do not know</h2>
+    <ul class="open">
+      <li>Why rare and endemic birds scored higher than common birds in the forest.</li>
+      <li>Why forest examples help catch the 5 hidden birds but make it worse for the 7 birds found only in the forest set.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- LAB -->
+<section class="view" id="v-lab" hidden>
+  <div class="lab">
+    <div class="wrap titlerow"><div><h1>Sound lab</h1><p id="labNote"></p></div>
+      <p class="btns"><button class="btn mint" id="play">Play</button><label class="btn glass" for="audio">Choose a sound file</label><input id="audio" type="file" accept="audio/*,.ogg,.flac" class="vh"></p></div>
+    <div class="wrap picks" id="picks" role="group" aria-label="Real bird calls"></div>
+    <div class="spec" id="spec"><canvas id="sg"></canvas><div id="cuts"></div><i id="ph"></i><div class="ax"><span>High notes</span><span>Low notes</span></div></div>
+    <p class="wrap btns" id="clips" aria-label="Three-second pieces"></p>
+    <dl class="wrap facts" id="labFacts"></dl>
+  </div>
+  <div class="wrap read">
+    <h2>How to read this picture</h2>
+    <div><p>This picture is called a spectrogram. Time runs left to right. High notes sit at the top and low notes at the bottom. Bright means loud.</p></div>
+    <div><p>A bird whistle looks like a thin bright line. Wind looks like a soft glow near the bottom. A model can learn these shapes, just like you can.</p></div>
+    <div><p>The lines cut the sound into 3-second pieces, because BirdNET listens to 3 seconds at a time. Press a piece to hear only that part.</p></div>
+  </div>
+  <p class="wrap small">Your file stays in this browser and is not uploaded. This page draws the sound but does not name the bird: naming runs in your Week 6 Colab notebook.</p>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>A final-year student project. A prototype, not a survey tool.</p>
+    <p>Learning data: BirdCLEF 2024. Forest test data: Ramesh et al. 2025, <a href="https://doi.org/10.5281/zenodo.16881041">Zenodo 16881041</a>, CC BY 4.0. Fingerprints: BirdNET v2.4. Map shapes: Natural Earth.</p>
+    <details id="credits"><summary>Photo and sound credits</summary><div id="credIn"></div></details>
+  </div>
+  <div class="mark" aria-hidden="true">EchoGhats</div>
+</footer>
+
+<dialog id="birdD"><div id="birdIn"></div></dialog>
+<dialog id="impD">
+  <div class="dhead"><h2>Add my results</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <ol class="how">
+    <li>Open your Week 6 notebook in Colab and analyse your recordings as usual.</li>
+    <li>Make a new code box at the end, paste this, and run it. It saves your results as a CSV file, which is a simple table.
+      <pre id="code">with db() as con:
+    pd.read_sql_query("SELECT * FROM detections", con).to_csv("detections.csv", index=False)
+from google.colab import files
+files.download("detections.csv")</pre><button class="btn line" id="copyCode">Copy code</button></li>
+    <li>Choose that file here.
+      <p><label class="btn dark" for="csv">Choose detections.csv</label><input id="csv" type="file" accept=".csv,.txt,text/csv" class="vh"></p></li>
+  </ol>
+  <details><summary>Or paste the CSV text</summary><label>CSV text<textarea id="paste" rows="4"></textarea></label><button class="btn line" id="pasteGo">Add pasted results</button></details>
+  <p id="impMsg" role="status"></p>
+  <div id="impList"></div>
+</dialog>
+<script src="map.js"></script>
+<script src="data.js"></script>
+<script src="media.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
