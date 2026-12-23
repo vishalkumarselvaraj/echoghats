@@ -11,6 +11,8 @@ This folder lets the Live page run BirdNET inside the browser, without a server.
 | `cards.json` | EchoGhats' ID cards. Empty until they are added |
 | `tf*.js`, `*.wasm` | TensorFlow.js 4.22.0 by Google, Apache License 2.0 |
 
+Some hosts, such as claude.ai, do not serve `.bin` files. There the same numbers sit as text in `net64.json` and `head64.json`, and `ear.js` finds them by itself.
+
 ## Licence of the BirdNET files
 
 `net.*` and `head.*` are changed copies of BirdNET v2.4 by Stefan Kahl and the BirdNET team (Cornell Lab of Ornithology and Chemnitz University of Technology). BirdNET v2.4 is shared under CC BY-NC-SA 4.0, and these changed copies keep the same licence. The full text is in `LICENSE-BirdNET.txt`. They may not be used for commercial work.

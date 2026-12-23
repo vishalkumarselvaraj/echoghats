@@ -23,7 +23,7 @@ It is a final-year student project and a prototype, not a survey tool.
 3. The page compares the fingerprint with the ID card of each bird. The closest card gives the name.
 4. If even the closest card is not close enough (similarity below 0.629), the answer is "Unknown?".
 
-The ID cards are made from three files of the Week 3 notebook: `train_emb.npy`, `train_emb_table.csv` and `species_counts.csv`. Choose them once at the bottom of the Live page. Until then, the page shows BirdNET's own guess and does not save it to the dashboard.
+The ID cards are made from three notebook files: `train_emb.npy` and `train_emb_table.csv` (Week 3), and `species_counts.csv` (Week 1). Choose them once at the bottom of the Live page. Until then, the page shows BirdNET's own guess and does not save it to the dashboard.
 
 To give every visitor the ID cards, press "Download as one small file" and put that `cards.json` in the `ear/` folder.
 
