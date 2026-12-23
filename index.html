@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>EchoGhats dashboard</title>
-<meta name="claude:search" content="A photo-led bird sound website for the Western Ghats with five views: home, detections dashboard, endemic bird gallery, experiment results and a sound lab. A parakeet cut-out stands in front of a huge headline; bird sounds become spectrograms; detections sit on a map and timeline; people load their own results as CSV and name unknown calls. Bird photographs, deep forest green, mint and coral. Bioacoustics or wildlife conservation dashboard.">
+<meta name="claude:search" content="A photo-led bird sound website for the Western Ghats with five views: home, live listening, detections dashboard, endemic bird gallery and experiment results. The live page uses the microphone or a sound file, draws a moving spectrogram and names the bird every 3 seconds. Detections sit on a map and timeline, and people name unknown calls. Bird photographs, deep forest green, mint and coral. Bioacoustics or wildlife conservation dashboard.">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Tamil:wght@400..700&family=Funnel+Display:wght@400..800&family=Funnel+Sans:wght@400..700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -14,10 +14,10 @@
   <a class="brand" href="#home" aria-label="EchoGhats home"><svg viewBox="0 0 34 28" aria-hidden="true"><rect x="0" y="18" width="4" height="10" rx="2"/><rect x="6" y="10" width="4" height="18" rx="2"/><rect x="12" y="2" width="4" height="26" rx="2"/><rect x="18" y="12" width="4" height="16" rx="2"/><rect x="24" y="6" width="4" height="22" rx="2"/><rect x="30" y="15" width="4" height="13" rx="2"/></svg><span>EchoGhats</span></a>
   <nav aria-label="Main">
     <a class="tab" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19 9 7l4 7 3-4 5 9Z"/></svg>Home</a>
+    <a class="tab" href="#live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2v4H3zM7 6h2v12H7zM11 3h2v18h-2zM15 7h2v10h-2zM19 10h2v4h-2z"/></svg>Live</a>
     <a class="tab" href="#dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>Dashboard</a>
     <a class="tab" href="#birds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l5-1a5 5 0 0 1 9 1c1 3 3 5 6 7-6 2-12 2-14-3L7 12Z"/></svg>Birds</a>
     <a class="tab" href="#results"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h4v8H4zM10 4h4v16h-4zM16 9h4v11h-4z"/></svg>Results</a>
-    <a class="tab" href="#lab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h2v4H3zM7 6h2v12H7zM11 3h2v18h-2zM15 7h2v10h-2zM19 10h2v4h-2z"/></svg>Sound lab</a>
   </nav>
 </header>
 
@@ -59,6 +59,51 @@
       <p><a class="btn dark" href="#results">See all the results</a></p>
     </div>
   </div>
+</section>
+
+<!-- LIVE -->
+<section class="view" id="v-live" hidden>
+  <div class="live" id="stage">
+    <div class="lv-pic" aria-hidden="true"><img id="lvA" alt=""><img id="lvB" alt=""></div>
+    <div class="lv-txt">
+      <p class="lv-state" id="lvState" role="status"><i></i><span>Ready</span></p>
+      <h1 id="lvName">Live listening</h1>
+      <p class="ta" id="lvTa" lang="ta"></p>
+      <p id="lvSay">Press Start and let a bird sing near this computer. The page checks the sound every 3 seconds and tells you which bird it hears.</p>
+      <div class="lv-bar" id="lvBar" hidden><i></i><p><b></b> <span></span></p></div>
+      <p class="btns"><button class="btn mint" id="lvGo">Start listening</button><label class="btn glass" for="lvFile">Check a sound file</label><input id="lvFile" type="file" accept="audio/*,.ogg,.flac" class="vh"></p>
+    </div>
+    <div class="lv-wall"><h2>No bird nearby? Play a real call</h2><div id="lvPicks"></div></div>
+    <div class="lv-flow"><canvas id="lvC" aria-hidden="true"></canvas><div id="lvTags"></div></div>
+  </div>
+  <p class="lv-under small" id="lvIdle"></p>
+  <div class="wrap lv-grid">
+    <div class="lv-feed">
+      <h2>What it heard</h2>
+      <p class="small" id="lvNote" role="status">Newest answer on top. Press play to hear any 3-second piece again.</p>
+      <p class="empty" id="lvEmpty">Nothing yet. Press Start, or pick a real call above.</p>
+      <div id="lvFeed" hidden></div>
+    </div>
+    <div class="lv-side">
+      <div class="lv-nums" id="lvNums"></div>
+      <div class="lv-box"><h2>Birds in this session</h2><div id="lvTally"></div><p class="small" id="lvSkip"></p></div>
+    </div>
+  </div>
+  <div class="wrap lv-cards">
+    <div id="cdNo"><div><h2>Make EchoGhats name the birds</h2>
+      <p>Right now the names come from BirdNET alone, so they are not saved to your dashboard. Give this page your Week 3 files once, and it makes your 104 ID cards by itself.</p></div>
+      <div><p><strong>Choose these three together:</strong><br>train_emb.npy<br>train_emb_table.csv<br>species_counts.csv</p>
+      <label class="btn dark" for="cdFiles">Choose the 3 files</label><input id="cdFiles" type="file" multiple accept=".npy,.csv,.txt" class="vh"></div></div>
+    <div id="cdYes" hidden><div><h2>EchoGhats is naming the birds</h2><p></p></div><div class="btns"><button class="btn dark" id="cdSave">Download as one small file</button><button class="btn line" id="cdDrop">Remove these ID cards</button></div></div>
+    <p id="cdMsg" role="status"></p>
+  </div>
+  <div class="wrap read">
+    <h2>How to read the moving picture</h2>
+    <div><p>This picture is called a spectrogram. New sound comes in on the right and moves left. High notes sit at the top and low notes at the bottom. Bright means loud.</p></div>
+    <div><p>A bird whistle looks like a thin bright line. Steady sounds, like a fan, slowly fade out of the picture. Your eyes can learn these shapes, and so can a model.</p></div>
+    <div><p>Every 3 seconds the sound is cut into one piece. BirdNET turns it into 1,024 numbers. The closest ID card gives the name. Below 0.629, the answer is “Unknown?”.</p></div>
+  </div>
+  <p class="wrap small">Your sound stays in this browser and is not uploaded. This is a demo with a computer microphone, not a forest recorder. BirdNET also tells the page when a sound is a person, a dog or an engine, and those pieces are skipped.</p>
 </section>
 
 <!-- DASHBOARD -->
@@ -135,30 +180,12 @@
   </div>
 </section>
 
-<!-- LAB -->
-<section class="view" id="v-lab" hidden>
-  <div class="lab">
-    <div class="wrap titlerow"><div><h1>Sound lab</h1><p id="labNote"></p></div>
-      <p class="btns"><button class="btn mint" id="play">Play</button><label class="btn glass" for="audio">Choose a sound file</label><input id="audio" type="file" accept="audio/*,.ogg,.flac" class="vh"></p></div>
-    <div class="wrap picks" id="picks" role="group" aria-label="Real bird calls"></div>
-    <div class="spec" id="spec"><canvas id="sg"></canvas><div id="cuts"></div><i id="ph"></i><div class="ax"><span>High notes</span><span>Low notes</span></div></div>
-    <p class="wrap btns" id="clips" aria-label="Three-second pieces"></p>
-    <dl class="wrap facts" id="labFacts"></dl>
-  </div>
-  <div class="wrap read">
-    <h2>How to read this picture</h2>
-    <div><p>This picture is called a spectrogram. Time runs left to right. High notes sit at the top and low notes at the bottom. Bright means loud.</p></div>
-    <div><p>A bird whistle looks like a thin bright line. Wind looks like a soft glow near the bottom. A model can learn these shapes, just like you can.</p></div>
-    <div><p>The lines cut the sound into 3-second pieces, because BirdNET listens to 3 seconds at a time. Press a piece to hear only that part.</p></div>
-  </div>
-  <p class="wrap small">Your file stays in this browser and is not uploaded. This page draws the sound but does not name the bird: naming runs in your Week 6 Colab notebook.</p>
-</section>
 </main>
 
 <footer>
   <div class="wrap">
     <p>A final-year student project. A prototype, not a survey tool.</p>
-    <p>Learning data: BirdCLEF 2024. Forest test data: Ramesh et al. 2025, <a href="https://doi.org/10.5281/zenodo.16881041">Zenodo 16881041</a>, CC BY 4.0. Fingerprints: BirdNET v2.4. Map shapes: Natural Earth.</p>
+    <p>Learning data: BirdCLEF 2024. Forest test data: Ramesh et al. 2025, <a href="https://doi.org/10.5281/zenodo.16881041">Zenodo 16881041</a>, CC BY 4.0. Fingerprints and the live ear: <a href="https://birdnet.cornell.edu">BirdNET v2.4</a>, CC BY-NC-SA 4.0, cut down here to run in the browser. Map shapes: Natural Earth.</p>
     <details id="credits"><summary>Photo and sound credits</summary><div id="credIn"></div></details>
   </div>
   <div class="mark" aria-hidden="true">EchoGhats</div>
@@ -185,5 +212,6 @@ files.download("detections.csv")</pre><button class="btn line" id="copyCode">Cop
 <script src="data.js"></script>
 <script src="media.js"></script>
 <script src="app.js"></script>
+<script src="live.js"></script>
 </body>
 </html>

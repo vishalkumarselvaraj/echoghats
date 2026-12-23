@@ -8,14 +8,14 @@ const face = code => PHOTOS[code] ? `<img src="img/${code}-s.webp" alt="" loadin
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z"/></svg>', STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6Z"/></svg>';
 
 /* ---------- navigation ---------- */
-const VIEWS = ['home', 'dashboard', 'birds', 'results', 'lab'];
+const VIEWS = ['home', 'live', 'dashboard', 'birds', 'results'];
 function show() {
-  const h = location.hash.slice(1), v = VIEWS.includes(h) ? h : 'home';
+  const h = location.hash.slice(1).replace('lab', 'live'), v = VIEWS.includes(h) ? h : 'home';
   VIEWS.forEach(n => $('#v-' + n).hidden = n !== v);
   document.body.dataset.view = v; stop();
   $$('nav a').forEach(a => a.hash === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   scrollTo(0, 0);
-  ({home: drawHome, dashboard: drawAll, results: drawLine, lab: openLab}[v])?.();
+  ({home: drawHome, live: self.EG?.openLive, dashboard: drawAll, results: drawLine}[v])?.();
 }
 addEventListener('hashchange', show);
 
@@ -134,7 +134,11 @@ function drawHome() {
 }
 
 /* ---------- dashboard data ---------- */
-let db = null, imports = [], labels = {}, shown = 25;
+let db = null, imports = [], labels = {}, shown = 25, liveOne = null;
+// On claude.ai the page has a small database. On any other website, results are kept in this browser instead.
+const here = !self.claude, KEY = 'echoghats';
+const keepHere = () => { if (!here) return true; try { localStorage.setItem(KEY, JSON.stringify({imports, labels})); return true; } catch (e) { return false; } };
+if (here) try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) { imports = o.imports || []; labels = o.labels || {}; } } catch (e) {}
 const all = () => imports.length ? imports.flatMap(i => i.rows) : DEMO;
 const keyOf = r => [r.file, r.site, r.when, r.start].join('|');
 const taOf = r => birdBy[r.code]?.ta || '';
@@ -189,7 +193,7 @@ $('#more').onclick = () => { shown += 100; drawAll(); };
 
 // Sounds for the dashboard: the demo recording comes with the page, your own stay in this browser until you close it.
 const sounds = {}, soundOf = file => file === 'XC122770.ogg' && CALLS.niwpig1 ? call('niwpig1') : sounds[file] ? Promise.resolve(sounds[file]) : null;
-let want = '';
+let want = ''; const isLive = r => r.site === 'Live microphone'; // the sound of a live session is not kept after the page closes
 const askSound = file => { want = file; $('#snd').click(); };
 $('#snd').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; $('#laneInfo').textContent = 'Reading ' + f.name; try { sounds[want] = (await decode(await f.arrayBuffer(), 600)).y; drawAll(); } catch (x) { $('#laneInfo').textContent = `This browser could not open ${f.name}. Try a WAV or MP3 file.`; } };
 function drawLane(rows, shownName) {
@@ -199,7 +203,7 @@ function drawLane(rows, shownName) {
   if (!first) { $('#lane').innerHTML = ''; return; }
   const end = Math.max(...rs.map(r => r.start)) + 3, by = count(rs, shownName).slice(0, 8);
   const st = [3, 6, 15, 30, 60, 120, 300, 600, 1800, 3600].find(s => end / s <= (innerWidth < 600 ? 5 : 8)) || end / 6, tk = []; for (let t = 0; t <= end + .01; t += st) tk.push(t);
-  $('#lane').innerHTML = '<div class="lane">' + (snd ? `<div class="who"><button class="pp" id="lanePlay" aria-label="Play this recording">${PLAY}</button><div>Hear it</div></div><div class="t rec"><canvas></canvas></div>` : `<div class="who"><div>Hear it</div></div><div class="t rec ask"><button class="btn glass" id="laneAsk">Choose this sound file</button></div>`) +
+  $('#lane').innerHTML = '<div class="lane">' + (snd ? `<div class="who"><button class="pp" id="lanePlay" aria-label="Play this recording">${PLAY}</button><div>Hear it</div></div><div class="t rec"><canvas></canvas></div>` : isLive(first) ? '' : `<div class="who"><div>Hear it</div></div><div class="t rec ask"><button class="btn glass" id="laneAsk">Choose this sound file</button></div>`) +
     by.map(([n]) => `${who(n, ' ')}<div class="t">${rs.map((r, i) => shownName(r) === n ? `<button data-i="${i}" class="${isOpen(r) ? 'u' : ''}" style="left:${r.start / end * 100}%;width:${3 / end * 100}%" aria-label="${esc(n)} at ${r.start} seconds, similarity ${r.sim.toFixed(3)}"></button>` : '').join('')}</div>`).join('') +
     `<div></div><div class="ticks">${tk.map(t => `<i style="left:${t / end * 100}%">${Math.round(t)} s</i>`).join('')}</div><i class="now" hidden></i></div><p id="laneInfo" class="small" role="status"></p>`;
   const lane = $('#lane').firstChild, now = lane.querySelector('.now'), strip = lane.querySelector('.rec'); let on = false;
@@ -207,7 +211,7 @@ function drawLane(rows, shownName) {
   const play = (a, b) => soundOf(file).then(y => { b = Math.min(b, y.length / SR); if (a >= b) return; const bt = lane.querySelector('#lanePlay'); playSound(y, a, b, t => { now.hidden = false; now.style.left = strip.offsetLeft + t / end * strip.offsetWidth + 'px'; }, () => { on = false; now.hidden = true; bt.innerHTML = PLAY; bt.setAttribute('aria-label', 'Play this recording'); }); on = true; bt.innerHTML = STOP; bt.setAttribute('aria-label', 'Stop'); }).catch(() => $('#laneInfo').textContent = 'This sound could not load. Reload the page to try again.');
   ['pointerover', 'focusin'].forEach(t => lane.addEventListener(t, say));
   lane.addEventListener('click', e => { const r = say(e); if (r && snd) play(r.start, r.start + 3); });
-  if (!snd) return $('#laneAsk').onclick = () => askSound(file);
+  if (!snd) { if (!isLive(first)) $('#laneAsk').onclick = () => askSound(file); return; }
   $('#lanePlay').onclick = () => on ? stop() : play(0, end);
   strip.onclick = e => { const b = strip.getBoundingClientRect(); play((e.clientX - b.left) / b.width * end, end); };
   snd.then(y => { const c = strip.firstChild, z = y.subarray(0, end * SR); c.style.width = z.length / SR / end * 100 + '%'; paint(c, z, 760, 110, file === 'XC122770.ogg' ? CALLS.niwpig1.view : {flat: true, hi: 10000}); }).catch(() => {});
@@ -240,7 +244,7 @@ function drawQueue() {
   $('#copyLabels').hidden = !done;
   q.innerHTML = (un.length ? `<p>${open.length} to check, ${done} named.</p>` : '<p class="empty">Nothing to check. All 8 pieces in this demo were close enough to an ID card. When you add your own results, the unsure ones will show up here.</p>'.replace(/ All 8.*?card\./, m => imports.length ? '' : m)) +
     `<datalist id="names">${BIRDS.map(b => `<option value="${b.name}">`).join('')}</datalist>` +
-    open.slice(0, 8).map((r, i) => `<form class="q" data-i="${i}"><div><strong>${esc(r.file)}</strong>, ${r.start} to ${r.start + 3} s<br>Closest: ${esc(birdBy[r.closest]?.name || r.closest)} (${r.sim.toFixed(3)})<br><button type="button" class="btn line hearq">${soundOf(r.file) ? PLAY + 'Listen' : 'Choose the sound file'}</button></div><label>Which bird is it?<input id="lab${i}" list="names" required maxlength="80" autocomplete="off"></label><button class="btn dark">Save name</button></form>`).join('') +
+    open.slice(0, 8).map((r, i) => `<form class="q" data-i="${i}"><div><strong>${esc(r.file)}</strong>, ${r.start} to ${r.start + 3} s<br>Closest: ${esc(birdBy[r.closest]?.name || r.closest)} (${r.sim.toFixed(3)})${soundOf(r.file) || !isLive(r) ? `<br><button type="button" class="btn line hearq">${soundOf(r.file) ? PLAY + 'Listen' : 'Choose the sound file'}</button>` : ''}</div><label>Which bird is it?<input id="lab${i}" list="names" required maxlength="80" autocomplete="off"></label><button class="btn dark">Save name</button></form>`).join('') +
     (open.length > 8 ? `<p>${open.length - 8} more after these.</p>` : '') + (done ? '<p><button class="btn line" id="undo">Undo last name</button></p>' : '');
   q.querySelectorAll('form').forEach(f => f.onsubmit = e => { e.preventDefault(); const r = open[f.dataset.i], name = f.querySelector('input').value.trim(); if (name) setLabel(keyOf(r), {name, file: r.file, start: r.start, at: Date.now()}); });
   q.querySelectorAll('.hearq').forEach(b => { const r = open[b.closest('form').dataset.i], s = soundOf(r.file); b.onclick = () => s ? s.then(y => playSound(y, Math.min(r.start, y.length / SR - .1), Math.min(r.start + 3, y.length / SR), null, null)) : askSound(r.file); });
@@ -249,7 +253,7 @@ function drawQueue() {
 const idOf = k => { let h = 5381, g = 52711; for (const c of k) { h = (h * 33 ^ c.codePointAt(0)) >>> 0; g = (g * 31 + c.codePointAt(0)) >>> 0; } return h.toString(36) + g.toString(36); };
 function setLabel(k, v) {
   if (v) labels[k] = v; else delete labels[k];
-  drawAll();
+  keepHere(); drawAll();
   if (db) { const d = db.doc('labels/' + idOf(k)); fire(v ? d.set({key: k, ...v}) : d.delete()); }
 }
 const cell = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -275,13 +279,14 @@ function addCSV(text, name) {
     if (have.has(keyOf(r))) { same++; continue; } have.add(keyOf(r)); rows.push(r); }
   if (!rows.length) return msg(same ? 'These results are already on the dashboard.' : 'No results found in this file.');
   for (let i = 0; i < rows.length; i += 800) { const one = {id: idOf(name + Date.now() + i), name, at: Date.now() + i, rows: rows.slice(i, i + 800)}; imports.push(one); if (db) saveImp(one); }
-  msg(`Added ${rows.length} results.${same ? ` Skipped ${same} already here.` : ''}${bad ? ` Skipped ${bad} rows without a time or score.` : ''}${db ? '' : ' They stay until you close this page, because saving is not available here.'}`);
+  const kept = db || here && keepHere();
+  msg(`Added ${rows.length} results.${same ? ` Skipped ${same} already here.` : ''}${bad ? ` Skipped ${bad} rows without a time or score.` : ''}${kept ? here ? ' They are saved in this browser.' : '' : ' They stay until you close this page, because saving is not available here.'}`);
   drawImps(); drawAll();
 }
 const saveImp = o => db.doc('imports/' + o.id).set({name: o.name, at: o.at, rows: JSON.stringify(o.rows)}).catch(() => $('#impMsg').textContent = 'The results show now, but could not be saved for next time.');
 function drawImps() {
   $('#impList').innerHTML = imports.map((m, i) => `<div class="imp"><span>${esc(m.name)}, ${m.rows.length} results</span><button class="btn line" data-r="${i}">Remove</button></div>`).join('');
-  $$('#impList button').forEach(b => b.onclick = () => { const [m] = imports.splice(+b.dataset.r, 1); if (db) fire(db.doc('imports/' + m.id).delete()); $('#impMsg').textContent = `Removed ${m.name}.`; drawImps(); drawAll(); });
+  $$('#impList button').forEach(b => b.onclick = () => { const [m] = imports.splice(+b.dataset.r, 1); if (db) fire(db.doc('imports/' + m.id).delete()); keepHere(); $('#impMsg').textContent = `Removed ${m.name}.`; drawImps(); drawAll(); });
 }
 $('#openImport').onclick = () => { $('#impMsg').textContent = ''; drawImps(); $('#impD').showModal(); };
 $('#copyCode').onclick = e => copy(e.currentTarget, $('#code').textContent);
@@ -289,12 +294,33 @@ $('#csv').onchange = async e => { const f = e.target.files[0]; if (f) addCSV(awa
 $('#pasteGo').onclick = () => { addCSV($('#paste').value, 'Pasted results'); };
 $$('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); }));
 
+// A live session saves itself while it runs: at the first answer, then after every tenth one, and at the end.
+function liveLog(name) {
+  let one = null, busy = false, again = false;
+  const write = async () => { if (!one) return; if (here) return keepHere(); if (!db) return; if (busy) { again = true; return; } busy = true; do { again = false; await saveImp(one); } while (again); busy = false; };
+  return {add(r) { if (!one || one.rows.length >= 900) { write(); imports.push(liveOne = one = {id: idOf(name + Date.now()), name, at: Date.now(), rows: []}); } one.rows.push(r); if (one.rows.length % 10 === 1) write(); drawAll(); }, done() { write(); liveOne = null; drawAll(); }};
+}
+// ID cards made on the Live page are kept in parts, because one saved item can hold only 256 KB.
+const cardParts = [0, 1, 2, 3, 4, 5, 6, 7];
+async function keepCards(p) {
+  try {
+    if (here) localStorage.setItem(KEY + '-cards', JSON.stringify(p));
+    else if (db) { for (let i = 0; i < p.data.length; i++) await db.doc('cards/part' + i).set({i, n: p.data.length, data: p.data[i], ...(i ? {} : {codes: p.codes, names: p.names, from: p.from})}); } else throw 0;
+    return 'Saved. You do not need to do this again' + (here ? ' in this browser.' : '.');
+  } catch (e) { return 'The ID cards work now, but could not be saved for next time.'; }
+}
+function dropCards() { if (here) try { localStorage.removeItem(KEY + '-cards'); } catch (e) {} else if (db) cardParts.forEach(i => fire(db.doc('cards/part' + i).delete())); }
+const readCards = async () => { // the parts, put back together
+  if (here) return JSON.parse(localStorage.getItem(KEY + '-cards'));
+  const parts = (await db.collection('cards').get()).docs.map(d => d.data()).sort((a, b) => a.i - b.i); return parts.length && parts.length === parts[0].n ? {codes: parts[0].codes, names: parts[0].names, from: parts[0].from, data: parts.map(x => x.data)} : null;
+};
+
 window.claude?.use?.('db').then(d => {
-  if (!d) return; db = d;
+  if (!d) return; db = d; readCards().then(p => p && self.EG.useCards?.(p)).catch(e => console.warn(e));
   imports.forEach(saveImp);
   Object.entries(labels).forEach(([k, v]) => fire(db.doc('labels/' + idOf(k)).set({key: k, ...v})));
   const bad = e => console.warn(e);
-  d.collection('imports').onSnapshot(s => { if (s.metadata?.fromCache && !s.docs.length) return; imports = s.docs.map(x => { const v = x.data(); let rows = []; try { rows = JSON.parse(v.rows).map(r => ({...r, start: +r.start, sim: +r.sim, lat: r.lat == null ? null : +r.lat, lon: r.lon == null ? null : +r.lon})); } catch (e) {} return {id: x.id, name: v.name, at: v.at, rows}; }).sort((a, b) => a.at - b.at); drawImps(); if (!document.activeElement?.closest('.q')) drawAll(); }, bad);
+  d.collection('imports').onSnapshot(s => { if (s.metadata?.fromCache && !s.docs.length) return; imports = s.docs.map(x => { const v = x.data(); let rows = []; try { rows = JSON.parse(v.rows).map(r => ({...r, start: +r.start, sim: +r.sim, lat: r.lat == null ? null : +r.lat, lon: r.lon == null ? null : +r.lon})); } catch (e) {} return {id: x.id, name: v.name, at: v.at, rows}; }).map(m => liveOne?.id === m.id ? liveOne : m).sort((a, b) => a.at - b.at); if (liveOne && !imports.includes(liveOne)) imports.push(liveOne); drawImps(); if (!document.activeElement?.closest('.q')) drawAll(); }, bad);
   d.collection('labels').onSnapshot(s => { if (s.metadata?.fromCache && !s.docs.length) return; labels = Object.fromEntries(s.docs.map(x => { const {key, ...v} = x.data(); return [key, v]; })); if (!document.activeElement?.closest('.q')) drawAll(); }, bad);
 }).catch(() => {});
 
@@ -355,41 +381,13 @@ $('#conf').innerHTML = [['EfficientNet', 59, 63], ['BirdNET + simple classifier'
 
 const themeMO = new MutationObserver(() => drawLine()); themeMO.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
-/* ---------- sound lab ---------- */
-let snd = null;
-function drawSpec() { const c = $('#sg'); if (snd && c.clientWidth) paint(c, snd.y, Math.min(1500, Math.max(300, c.clientWidth)), 240, snd.view); }
-function setSound(y, note, code) {
-  stop(); snd = {y, dur: y.length / SR, view: CALLS[code]?.view};
-  const n = Math.floor(snd.dur / 3) + (snd.dur % 3 >= 1 ? 1 : 0);
-  $('#labNote').innerHTML = note;
-  $$('#picks button').forEach(b => b.setAttribute('aria-pressed', b.dataset.c === code));
-  $('#cuts').innerHTML = Array.from({length: Math.max(0, Math.ceil(snd.dur / 3) - 1)}, (_, i) => `<i style="left:${(i + 1) * 3 / snd.dur * 100}%"></i>`).join('');
-  $('#clips').innerHTML = Array.from({length: n}, (_, i) => `<button class="btn" data-i="${i}" aria-pressed="false">${i * 3} to ${Math.min(i * 3 + 3, Math.round(snd.dur * 10) / 10)} s</button>`).join('');
-  $('#labFacts').innerHTML = [[snd.dur.toFixed(1) + ' s', 'long'], [n, 'pieces of 3 seconds'], [y.length.toLocaleString('en-IN'), 'numbers in this sound (32,000 every second)'], [(n * 1024).toLocaleString('en-IN'), 'fingerprint numbers BirdNET would make']].map(f => `<div><dt>${f[1]}</dt><dd>${f[0]}</dd></div>`).join('');
-  drawSpec();
-}
-const labCall = c => call(c).then(y => setSound(y, `A real ${birdBy[c].name}. ${esc(CALLS[c].note)}. ${credit(CALLS[c], 'Recorded')}.${CALLS[c].view ? ` The picture shows ${CALLS[c].view.lo.toLocaleString('en-IN')} to ${CALLS[c].view.hi.toLocaleString('en-IN')} Hz, where this bird calls, with steady noise taken out.` : ''}`, c));
-$('#picks').innerHTML = Object.keys(CALLS).map(c => `<button data-c="${c}" aria-pressed="false">${face(c)}${birdBy[c].name}</button>`).join('');
-$('#picks').onclick = e => { const c = e.target.closest('button')?.dataset.c; if (c) labCall(c).then(() => playAll(0)).catch(() => $('#labNote').textContent = 'This sound could not load. Try another one.'); };
-function openLab() { if (snd) return drawSpec(); const test = () => setSound(sample(), 'This is a computer-made test sound, not a real bird. Choose your own recording to see it here.'); STAR ? labCall(STAR).catch(test) : test(); }
-function playAll(a, b = snd.dur) { playSound(snd.y, a, b, t => { $('#ph').style.display = 'block'; $('#ph').style.left = t / snd.dur * 100 + '%'; }, () => { $('#play').textContent = 'Play'; $('#ph').style.display = 'none'; $$('#clips .btn').forEach(x => x.setAttribute('aria-pressed', false)); }); $('#play').textContent = 'Stop'; }
-$('#play').onclick = () => src ? stop() : playAll(0);
-$('#clips').onclick = e => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset.i * 3; playAll(s, Math.min(s + 3, snd.dur)); b.setAttribute('aria-pressed', true); };
-$('#spec').onclick = e => { const r = $('#spec').getBoundingClientRect(); playAll(Math.max(0, (e.clientX - r.left) / r.width * snd.dur - .01)); };
-async function loadAudio(f) {
-  if (!f) return; $('#labNote').textContent = 'Reading ' + f.name;
-  try { const {y, full} = await decode(await f.arrayBuffer()); if (y.length < SR / 2) throw 0; setSound(y, esc(f.name) + (full > 60 ? ' (first 60 seconds)' : '')); }
-  catch (e) { $('#labNote').textContent = `This browser could not open ${f.name}. Try a WAV or MP3 file, or open this page in Chrome.`; }
-}
-$('#audio').onchange = e => { loadAudio(e.target.files[0]); e.target.value = ''; };
-const lab = $('#v-lab');
-lab.ondragover = e => { e.preventDefault(); lab.classList.add('drag'); }; lab.ondragleave = () => lab.classList.remove('drag');
-lab.ondrop = e => { e.preventDefault(); lab.classList.remove('drag'); loadAudio(e.dataTransfer.files[0]); };
-let sgW = 0; const sgRO = new ResizeObserver(() => { const w = $('#sg').clientWidth; if (w && Math.abs(w - sgW) > 2) { sgW = w; drawSpec(); } }); sgRO.observe($('#sg'));
-
 /* keep what the person typed when the page updates */
+const byName = Object.fromEntries(BIRDS.map(b => [b.name, b]));
+self.EG = {$, esc, birdBy, byName, face, here, PLAY, STOP, WAVE, call, sounds, playSound, stop, parseCSV, liveLog, keepCards, dropCards};
 const KEEP = ['q', 'fStat', 'bq', 'paste'];
-const boot = d => { KEEP.forEach(i => { if (d?.[i]) $('#' + i).value = d[i]; }); drawPlates(); show(); };
+const boot = d => { KEEP.forEach(i => { if (d?.[i]) $('#' + i).value = d[i]; }); drawPlates(); if (here) try { self.EG.useCards?.(JSON.parse(localStorage.getItem(KEY + '-cards'))); } catch (e) {} show(); };
+addEventListener('DOMContentLoaded', () => {
 window.claude?.hot?.snapshot?.(() => Object.fromEntries(KEEP.map(i => [i, $('#' + i).value])));
 window.claude?.hot?.ready ? window.claude.hot.ready(boot) : boot();
+});
 }
