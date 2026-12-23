@@ -124,8 +124,9 @@ function drawHome() {
   if (homeDone) return; homeDone = true;
   (STAR ? call(STAR) : Promise.reject()).then(y => [y, `Drawn from a real ${birdBy[STAR].name} call, recorded by ${CALLS[STAR].by}. The picture in step 3 is only a sketch.`]).catch(() => [sample(), 'Drawn from a computer-made test sound, not a real bird.']).then(([y, note]) => {
     $('#stepSrc').textContent = note;
-    paint($('#stepSpec'), y, 1500, 230, {lo: 700, hi: 7000, floor: 56}); paint($('#saySpec'), y.subarray(3 * SR, 6 * SR), 200, 90, {lo: 1100, hi: 5000, floor: 50}); 
-    const first = y.subarray(3 * SR, 6 * SR), w = 300, h = 120; paint($('#f2'), first, w, h, {lo: 900, hi: 6000, floor: 52});
+    paint($('#stepSpec'), y, 1500, 230, {lo: 700, hi: 7000, floor: 56});
+    const at = Math.max(0, Math.min(8.4, y.length / SR - 3)) * SR | 0, first = y.subarray(at, at + 3 * SR), w = 300, h = 120; // the busiest 3 seconds of the song
+    paint($('#saySpec'), first, 200, 90, {lo: 1100, hi: 5000, floor: 50}); paint($('#f2'), first, w, h, {lo: 900, hi: 6000, floor: 52});
     const c = $('#f1'), g = c.getContext('2d'); c.width = 480; c.height = 240; let top = .001; const pk = Array.from({length: 48}, (_, i) => { let m = 0; for (let j = i * first.length / 48 | 0; j < (i + 1) * first.length / 48; j++) m = Math.max(m, Math.abs(first[j])); top = Math.max(top, m); return m; });
     g.fillStyle = '#a5efdb'; pk.forEach((m, i) => { const v = 8 + m / top * 180; g.beginPath(); g.roundRect(8 + i * 9.8, 120 - v / 2, 5.6, v, 3); g.fill(); });
     const k = $('#f3'), q = k.getContext('2d'), s = spectro(first, 64, 16); k.width = 512; k.height = 256; 

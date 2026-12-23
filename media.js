@@ -14,7 +14,7 @@ const PHOTOS = {
  whbtre1: {"focus": "45% 10%", "by": "Drsssuresh1961", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:White-bellied_treepie,_Thattekad_3.jpg"},
  rufbab3: {"focus": "50% 37%", "by": "Rison Thumboor", "lic": "CC BY 2.0", "licurl": "https://creativecommons.org/licenses/by/2.0", "page": "https://commons.wikimedia.org/wiki/File:Rufous_Babbler_(Turdoides_subrufa)_(28312431384).jpg"},
  pomgrp2: {"focus": "54% 38%", "by": "Rison Thumboor", "lic": "CC BY 2.0", "licurl": "https://creativecommons.org/licenses/by/2.0", "page": "https://commons.wikimedia.org/wiki/File:Grey_-_fronted_Green_Pigeon_(27849923663).jpg"},
- plaflo1: {"focus": "48% 0%", "by": "Gannu03", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Nilgiri_Flowerpecker_on_a_wire_08.jpg"},
+ plaflo1: {"focus": "50% 49%", "by": "Gannu03", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Nilgiri_Flowerpecker_on_a_wire_01.jpg"},
  nilfly2: {"focus": "52% 18%", "by": "N A Nazeer", "lic": "CC BY-SA 2.5 in", "licurl": "https://creativecommons.org/licenses/by-sa/2.5/in/deed.en", "page": "https://commons.wikimedia.org/wiki/File:Nilgiri_Flycatcher_by_N.A._Naseer.jpg"},
  wynlau1: {"focus": "50% 24%", "by": "Afsarnayakkan", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Wayanad_laughingthrush_(79901).jpg"},
  barfly1: {"focus": "50% 34%", "by": "Kalyan Varma", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:Black_and_Orange_flycatcher_DSC3669.jpg"}
@@ -33,4 +33,4 @@ const CALLS = {
  wbbfly1: {"file": "audio/wbbfly1.mp3", "by": "Shyamal", "lic": "CC BY-SA 4.0", "licurl": "https://creativecommons.org/licenses/by-sa/4.0", "page": "https://commons.wikimedia.org/wiki/File:White_bellied_blue_flycatcher.ogg", "note": "Wayanad", "cut": false},
  plaflo1: {"file": "audio/plaflo1.mp3", "by": "Shyamal", "lic": "CC BY 4.0", "licurl": "https://creativecommons.org/licenses/by/4.0", "page": "https://commons.wikimedia.org/wiki/File:Nilgiri_flowerpecker.ogg", "note": "Wayanad", "cut": false}
 };
-const SCENE = {"truth": "img/mawthr1.webp", "why": "img/wbbfly1.webp", "credits": []};
+const SCENE = {"truth": "img/mawthr1.webp", "why": "img/wbbfly1.webp", "credits": [{"name": "Hills in Eravikulam National Park", "by": "Mike Prince", "lic": "CC BY 2.0", "licurl": "https://creativecommons.org/licenses/by/2.0", "page": "https://commons.wikimedia.org/wiki/File:Eravikulam_National_Park_(49444006652).jpg"}]};
