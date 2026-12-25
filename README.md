@@ -13,7 +13,7 @@ It is a final-year student project and a prototype, not a survey tool.
 | Home | See how one bird call becomes one name, and hear a real call |
 | Live | Listen with the microphone, or check a sound file, and get an answer for every 3 seconds |
 | Dashboard | See every answer on a map, a timeline and a table, and name the unknown sounds |
-| Birds | Look up the 18 endemic birds in the project |
+| Birds | Look up all 104 birds with an ID card: 18 endemics and 86 others |
 | Results | Read the project's own test scores from Weeks 3 to 5 |
 
 ## How the Live page works

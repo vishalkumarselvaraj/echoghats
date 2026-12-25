@@ -2,7 +2,7 @@
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const birdBy = Object.fromEntries(BIRDS.map(b => [b.code, b]));
+const birdBy = Object.fromEntries(EVERY.map(b => [b.code, b]));
 const fire = p => p.catch(e => console.warn(e));
 const face = code => PHOTOS[code] ? `<img src="img/${code}-s.webp" alt="" loading="lazy" width="96" height="96">` : '<u class="nb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l5-1a5 5 0 0 1 9 1c1 3 3 5 6 7-6 2-12 2-14-3L7 12Z"/></svg></u>';
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5Z"/></svg>', STOP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6Z"/></svg>';
@@ -101,7 +101,7 @@ if (STAR) {
 }
 
 const WAVE = '<svg class="wv" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g stroke="currentColor" stroke-width="3" stroke-linecap="round">' + [14, 30, 52, 24, 40, 66, 34, 18, 44, 58, 28, 12].map((v, i) => `<path d="M${6 + i * 8} ${40 - v / 2}v${v}"/>`).join('') + '</g></svg>';
-const cardOf = b => `<button class="card${PHOTOS[b.code] ? '' : ' np'}" data-c="${b.code}">${PHOTOS[b.code] ? `<img src="img/${b.code}.webp" alt="${b.name}" loading="lazy" style="object-position:${PHOTOS[b.code].focus}">` : WAVE}${CALLS[b.code] ? `<em aria-label="Has a call to hear">${PLAY}</em>` : ''}<div><b>${b.name}</b>${b.ta ? `<span class="ta" lang="ta">${b.ta}</span>` : ''}</div></button>`;
+const cardOf = b => `<button class="card${PHOTOS[b.code] ? '' : ' np'}" data-c="${b.code}">${PHOTOS[b.code] ? `<img src="img/${b.code}.webp" alt="${b.name}" loading="lazy" style="object-position:${PHOTOS[b.code].focus}">` : WAVE}${b.endemic ? '<s>Endemic</s>' : ''}${CALLS[b.code] ? `<em aria-label="Has a call to hear">${PLAY}</em>` : ''}<div><b>${b.name}</b>${b.ta ? `<span class="ta" lang="ta">${b.ta}</span>` : ''}</div></button>`;
 const order = ['mawthr1', 'maghor2', 'crfbar1', 'whbtre1', 'bkcbul1', 'crbsun2'];
 const reelBirds = [...order.map(c => birdBy[c]), ...BIRDS.filter(b => !order.includes(b.code))].filter(b => PHOTOS[b.code]);
 $('#reel').innerHTML = reelBirds.map(cardOf).join('');
@@ -166,7 +166,7 @@ function options(sel, first, vals) {
   const old = sel.value; sel.innerHTML = `<option value="">${first}</option>` + vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
   if (vals.includes(old)) sel.value = old;
 }
-const who = (name, extra = '') => { const b = BIRDS.find(x => x.name === name); return `<div class="who">${name === 'Unknown?' ? '<u>?</u>' : face(b?.code)}<div>${esc(name)}${extra || (b?.ta ? `<small class="ta" lang="ta">${b.ta}</small>` : '')}</div></div>`; };
+const who = (name, extra = '') => { const b = EVERY.find(x => x.name === name); return `<div class="who">${name === 'Unknown?' ? '<u>?</u>' : face(b?.code)}<div>${esc(name)}${extra || (b?.ta ? `<small class="ta" lang="ta">${b.ta}</small>` : '')}</div></div>`; };
 function drawAll() {
   if ($('#v-dashboard').hidden) return;
   options($('#fFile'), 'All recordings', count(all(), r => r.file).map(x => x[0]));
@@ -176,7 +176,7 @@ function drawAll() {
   const names = new Set(rows.filter(r => !isOpen(r)).map(finalName));
   $('#kpis').innerHTML = [[rows.length, 'pieces of 3 seconds'], [names.size, 'different birds'], [events(rows), 'calling events (gaps up to 10 s joined)'], [un, '“Unknown?” to check']].map(k => `<div><b>${k[0].toLocaleString('en-IN')}</b><span>${k[1]}</span></div>`).join('');
   drawMap(rows); drawLane(rows, shownName);
-  const per = count(rows, shownName), mx = per[0]?.[1] || 1, top = per.find(p => p[0] !== 'Unknown?'), tb = top && BIRDS.find(b => b.name === top[0]);
+  const per = count(rows, shownName), mx = per[0]?.[1] || 1, top = per.find(p => p[0] !== 'Unknown?'), tb = top && EVERY.find(b => b.name === top[0]);
   $('#most').innerHTML = top ? `${tb && PHOTOS[tb.code] ? `<img src="img/${tb.code}.webp" alt="${tb.name}" style="object-position:${PHOTOS[tb.code].focus}">` : ''}<div>Heard most, ${top[1]} of ${rows.length} pieces<b>${esc(top[0])}</b>${tb?.ta ? `<span class="ta" lang="ta">${tb.ta}</span>` : ''}</div>` : '<div>No named bird in these results yet.</div>';
   $('#perBird').innerHTML = per.slice(0, 7).map(([n, c]) => `<div class="pb">${who(n)}<div class="b"><i class="${n === 'Unknown?' ? 'u' : ''}" style="width:calc((100% - 50px)*${c / mx})"></i><b>${c}</b></div></div>`).join('') + (per.length > 7 ? `<p class="small">And ${per.length - 7} more birds in the table below.</p>` : '') || '<p class="small">No results match these filters.</p>';
   $('#rows').innerHTML = rows.slice(0, shown).map(r => {
@@ -244,7 +244,7 @@ function drawQueue() {
   const un = all().filter(r => r.unknown), open = un.filter(isOpen), done = un.length - open.length, q = $('#queue');
   $('#copyLabels').hidden = !done;
   q.innerHTML = (un.length ? `<p>${open.length} to check, ${done} named.</p>` : '<p class="empty">Nothing to check. All 8 pieces in this demo were close enough to an ID card. When you add your own results, the unsure ones will show up here.</p>'.replace(/ All 8.*?card\./, m => imports.length ? '' : m)) +
-    `<datalist id="names">${BIRDS.map(b => `<option value="${b.name}">`).join('')}</datalist>` +
+    `<datalist id="names">${EVERY.map(b => `<option value="${b.name}">`).join('')}</datalist>` +
     open.slice(0, 8).map((r, i) => `<form class="q" data-i="${i}"><div><strong>${esc(r.file)}</strong>, ${r.start} to ${r.start + 3} s<br>Closest: ${esc(birdBy[r.closest]?.name || r.closest)} (${r.sim.toFixed(3)})${soundOf(r.file) || !isLive(r) ? `<br><button type="button" class="btn line hearq">${soundOf(r.file) ? PLAY + 'Listen' : 'Choose the sound file'}</button>` : ''}</div><label>Which bird is it?<input id="lab${i}" list="names" required maxlength="80" autocomplete="off"></label><button class="btn dark">Save name</button></form>`).join('') +
     (open.length > 8 ? `<p>${open.length - 8} more after these.</p>` : '') + (done ? '<p><button class="btn line" id="undo">Undo last name</button></p>' : '');
   q.querySelectorAll('form').forEach(f => f.onsubmit = e => { e.preventDefault(); const r = open[f.dataset.i], name = f.querySelector('input').value.trim(); if (name) setLabel(keyOf(r), {name, file: r.file, start: r.start, at: Date.now()}); });
@@ -326,26 +326,32 @@ window.claude?.use?.('db').then(d => {
 }).catch(() => {});
 
 /* ---------- birds ---------- */
+let kind = 'all';
+const plateOrder = [birdBy.malpar1, ...reelBirds.filter(b => b.code !== 'malpar1'), ...BIRDS.filter(b => !PHOTOS[b.code]), ...OTHERS.filter(b => PHOTOS[b.code]), ...OTHERS.filter(b => !PHOTOS[b.code])];
 function drawPlates() {
-  const q = $('#bq').value.trim().toLowerCase(), l = [birdBy.malpar1, ...reelBirds.filter(b => b.code !== 'malpar1'), ...BIRDS.filter(b => !PHOTOS[b.code] && b.code !== 'malpar1')].filter(b => [b.name, b.ta, b.code, b.sci].join(' ').toLowerCase().includes(q));
-  $('#plates').classList.toggle('all', l.length === 18);
-  $('#plates').innerHTML = l.map(cardOf).join('') || '<p>No bird matches that search.</p>';
+  const q = $('#bq').value.trim().toLowerCase(), l = plateOrder.filter(b => (kind === 'all' || b.endemic === (kind === 'endemic')) && [b.name, b.ta, b.code, b.sci].join(' ').toLowerCase().includes(q));
+  const pics = l.filter(b => PHOTOS[b.code]), rest = l.filter(b => !PHOTOS[b.code]).sort((a, b) => a.name.localeCompare(b.name));
+  $('#plates').innerHTML = pics.map(cardOf).join(''); $('#plates').hidden = !pics.length; $('#plates').classList.toggle('all', pics.length === 18);
+  $('#plain').innerHTML = rest.map(b => `<button class="card line" data-c="${b.code}"><b>${esc(b.name)}</b><i>${esc(b.sci)}</i></button>`).join('') || (l.length ? '' : '<p>No bird matches that search.</p>');
+  $('#bCount').textContent = `Showing ${l.length} of ${EVERY.length} birds`;
 }
-$('#bq').oninput = drawPlates; drawPlates();
+$('#bq').oninput = drawPlates;
 const credit = (p, what) => `${what} by <a href="${esc(p.page)}">${esc(p.by)}</a>, ${p.licurl ? `<a href="${esc(p.licurl)}">${esc(p.lic)}</a>` : esc(p.lic)}`;
 function openBird(e) {
   const c = e.target.closest('.card')?.dataset.c; if (!c) return; stop(); const b = birdBy[c], p = PHOTOS[c], n = all().filter(r => !isOpen(r) && finalName(r) === b.name).length;
-  $('#birdIn').innerHTML = `<button class="x" data-close aria-label="Close">×</button><div class="pic">${p ? `<img src="img/${c}.webp" alt="${b.name}" style="object-position:${p.focus}">` : ''}</div><div class="txt"><h2>${b.name}</h2>${b.ta ? `<p class="ta" lang="ta">${b.ta}</p>` : ''}${CALLS[c] ? '<div class="hear"></div>' : ''}<dl><dt>Tamil name</dt><dd>${b.ta ? 'To be checked against a second list' : 'Not found yet'}</dd><dt>Scientific name</dt><dd><i>${b.sci}</i></dd><dt>Code in the data</dt><dd>${b.code}</dd><dt>On your dashboard</dt><dd>${n} ${n === 1 ? 'piece' : 'pieces'}</dd></dl><p><a class="btn dark" href="https://ebird.org/species/${b.code}">See it on eBird</a></p>${p ? `<p class="small">${credit(p, 'Photo')}, cropped.${CALLS[c] ? ' ' + credit(CALLS[c], 'Sound') + (CALLS[c].cut ? ', shortened and made louder.' : ', made louder.') : ''}</p>` : ''}</div>`;
+  $('#birdIn').innerHTML = `<button class="x" data-close aria-label="Close">×</button><div class="pic">${p ? `<img src="img/${c}.webp" alt="${b.name}" style="object-position:${p.focus}">` : WAVE}</div><div class="txt"><h2>${b.name}</h2>${b.ta ? `<p class="ta" lang="ta">${b.ta}</p>` : ''}${CALLS[c] ? '<div class="hear"></div>' : ''}<dl><dt>Tamil name</dt><dd>${b.ta ? 'To be checked against a second list' : 'Not found yet'}</dd><dt>Scientific name</dt><dd><i>${b.sci}</i></dd><dt>Code in the data</dt><dd>${b.code}</dd><dt>Training recordings</dt><dd>${HAVE[c][0]}${HAVE[c][0] > 50 ? ', the best 50 are used' : ''}</dd><dt>Calls in the forest exam</dt><dd>${HAVE[c][1].toLocaleString('en-IN')}</dd><dt>On your dashboard</dt><dd>${n} ${n === 1 ? 'piece' : 'pieces'}</dd></dl>${ABOUT[c] ? `<p>${ABOUT[c]}</p>` : ''}<p><a class="btn dark" href="https://ebird.org/species/${b.code}">See it on eBird</a></p>${p ? `<p class="small">${credit(p, 'Photo')}, cropped.${CALLS[c] ? ' ' + credit(CALLS[c], 'Sound') + (CALLS[c].cut ? ', shortened and made louder.' : ', made louder.') : ''}</p>` : ''}</div>`;
   if (CALLS[c]) mount($('#birdIn .hear'), c, `<b>Hear its real call</b><span>${esc(CALLS[c].note)}</span>`);
   $('#birdD').showModal();
 }
-$('#plates').onclick = $('#reel').onclick = openBird; $('#birdD').onclose = stop;
-$('#credIn').innerHTML = BIRDS.filter(b => PHOTOS[b.code]).map(b => `<div>${b.name}: ${credit(PHOTOS[b.code], 'photo')}${CALLS[b.code] ? '; ' + credit(CALLS[b.code], 'sound') : ''}</div>`).join('') + SCENE.credits.map(c => `<div>${esc(c.name)}: ${credit(c, 'photo')}</div>`).join('') + '<div>All from Wikimedia Commons. Photos are cropped and resized, and the parakeet on the home page is also cut out from its background. Sounds are made louder, and the whistling-thrush song is shortened. Changed versions keep the same licence as the original.</div>';
+$('#plates').onclick = $('#plain').onclick = $('#reel').onclick = openBird; $('#birdD').onclose = stop;
+$('#credIn').innerHTML = EVERY.filter(b => PHOTOS[b.code]).map(b => `<div>${b.name}: ${credit(PHOTOS[b.code], 'photo')}${CALLS[b.code] ? '; ' + credit(CALLS[b.code], 'sound') : ''}</div>`).join('') + SCENE.credits.map(c => `<div>${esc(c.name)}: ${credit(c, 'photo')}</div>`).join('') + '<div>All from Wikimedia Commons. Photos are cropped and resized, and the parakeet on the home page is also cut out from its background. Sounds are made louder, and the whistling-thrush song is shortened. Changed versions keep the same licence as the original.</div>';
 
 /* ---------- results ---------- */
+
 let grp = 'all', meas = 'all';
 const pc = v => (v * 100).toFixed(1) + '%';
 function seg(el, items, cur, go) { el.innerHTML = items.map(([k, n]) => `<button data-k="${k}" aria-pressed="${k === cur}">${n}</button>`).join(''); el.onclick = e => { const k = e.target.closest('button')?.dataset.k; if (!k) return; el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k)); go(k); }; }
+seg($('#segB'), [['all', `All ${EVERY.length}`], ['endemic', `Endemic ${BIRDS.length}`], ['other', `Other birds ${OTHERS.length}`]], kind, k => { kind = k; drawPlates(); }); drawPlates();
 function drawBars() {
   $('#gNote').textContent = GROUPS[grp][1] + '.';
   const mx = Math.max(...METHODS.map(m => m[2][grp]));
@@ -383,7 +389,7 @@ $('#conf').innerHTML = [['EfficientNet', 59, 63], ['BirdNET + simple classifier'
 const themeMO = new MutationObserver(() => drawLine()); themeMO.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
 
 /* keep what the person typed when the page updates */
-const byName = Object.fromEntries(BIRDS.map(b => [b.name, b]));
+const byName = Object.fromEntries(EVERY.map(b => [b.name, b]));
 self.EG = {$, esc, birdBy, byName, face, here, PLAY, STOP, WAVE, call, sounds, playSound, stop, parseCSV, liveLog, keepCards, dropCards};
 const KEEP = ['q', 'fStat', 'bq', 'paste'];
 const boot = d => { KEEP.forEach(i => { if (d?.[i]) $('#' + i).value = d[i]; }); drawPlates(); if (here) try { self.EG.useCards?.(JSON.parse(localStorage.getItem(KEY + '-cards'))); } catch (e) {} show(); };

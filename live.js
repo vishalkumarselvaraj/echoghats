@@ -91,7 +91,7 @@ async function cut(k) { // every 3 seconds: ask the ear
   numbers(s); s.each?.();
 }
 function tell(b, s) {
-  if (b.kind === 'bird') { s.calm = 0; const e = byName[b.name]; photo(e?.code || ''); say(b.name, cards ? (e ? 'An endemic bird: it lives only in the Western Ghats.' : 'Heard just now.') + (b.guess.name !== b.name ? ` BirdNET alone would say ${b.guess.p >= .25 ? b.guess.name : 'nothing clear'}.` : '') : e ? 'BirdNET’s own guess. This is one of the 18 endemic birds in the project.' : 'BirdNET’s own guess.', e?.ta || ''); bar(b); }
+  if (b.kind === 'bird') { s.calm = 0; const e = byName[b.name]; photo(e?.code || ''); say(b.name, cards ? (e?.endemic ? 'An endemic bird: it lives only in the Western Ghats.' : 'Heard just now.') + (b.guess.name !== b.name ? ` BirdNET alone would say ${b.guess.p >= .25 ? b.guess.name : 'nothing clear'}.` : '') : e?.endemic ? 'BirdNET’s own guess. This is one of the 18 endemic birds in the project.' : 'BirdNET’s own guess.', e?.ta || ''); bar(b); }
   else if (b.kind === 'unknown') { s.calm = 0; photo(''); say('Unknown?', cards ? `The closest ID card is ${b.name}, but it is not close enough. Listen to this piece yourself.` : 'There is a sound, but BirdNET is not sure which bird it is.'); bar(b); }
   else if (++s.calm > 1 || b.kind === 'other') { photo(''); bar(); b.kind === 'other' ? say(b.name, 'This is not a bird, so this piece is not counted.') : b.kind === 'late' ? say('Listening', 'This computer needs more than 3 seconds for each piece, so some pieces are skipped.') : say('Listening', 'It is quiet now. Steady sounds, like a fan, are ignored.'); }
 }
@@ -108,7 +108,7 @@ function dress(b) { const e = byName[b.name], t = b.el; t.className = 'tag ' + b
 function row(b, s) {
   $('#lvEmpty').hidden = true; feed.hidden = false; const d = document.createElement('div'), e = byName[b.name]; d.className = 'lvrow';
   const t = s.kind === 'mic' ? new Date(+s.at + b.at * 1000).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit', second: '2-digit'}) : `${clock(b.at)} to ${clock(b.at + 3)}`;
-  d.innerHTML = `<button class="pp" aria-label="Play this piece">${PLAY}</button><div class="who">${b.kind === 'unknown' ? '<u>?</u>' : face(e?.code)}<div>${b.kind === 'unknown' ? 'Unknown?' : esc(b.name)}<small>${t}${b.kind === 'unknown' ? `, closest ${esc(b.name)}` : e ? ', endemic' : ''}</small></div></div>` + (cards ? `<span class="sim"><i style="--w:${Math.max(0, b.score) * 100}%;--c:var(${b.kind === 'unknown' ? '--coral' : '--teal'})"></i>${b.score.toFixed(3)}</span>` : `<span class="sim">${Math.round(b.score * 100)}%</span>`);
+  d.innerHTML = `<button class="pp" aria-label="Play this piece">${PLAY}</button><div class="who">${b.kind === 'unknown' ? '<u>?</u>' : face(e?.code)}<div>${b.kind === 'unknown' ? 'Unknown?' : esc(b.name)}<small>${t}${b.kind === 'unknown' ? `, closest ${esc(b.name)}` : e?.endemic ? ', endemic' : ''}</small></div></div>` + (cards ? `<span class="sim"><i style="--w:${Math.max(0, b.score) * 100}%;--c:var(${b.kind === 'unknown' ? '--coral' : '--teal'})"></i>${b.score.toFixed(3)}</span>` : `<span class="sim">${Math.round(b.score * 100)}%</span>`);
   d.querySelector('.pp').onclick = () => { if (ses) return $('#lvNote').textContent = 'Press Stop first, then play this piece again.'; if (!b.y) return $('#lvNote').textContent = 'This piece is too old. Only the sound of the last 6 minutes is kept.'; hearPiece(b); };
   feed.prepend(d); while (feed.children.length > 80) feed.lastChild.remove();
 }

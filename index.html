@@ -35,7 +35,7 @@
     </div>
   </div>
 
-  <p class="say">In the hills of the Western Ghats <img src="img/say.webp" alt=""> live 18 birds <span id="sayBirds"></span> marked as found nowhere else. Many have only a few recordings, so normal tools miss them. EchoGhats learns each one from <canvas id="saySpec" aria-hidden="true"></canvas> a small set of calls.</p>
+  <p class="say">In the hills of the Western Ghats <img src="img/say.webp" alt=""> live 18 birds <span id="sayBirds"></span> marked as found nowhere else, beside 86 other birds this project knows. Many endemics have only a few recordings, so normal tools miss them. EchoGhats learns each one from <canvas id="saySpec" aria-hidden="true"></canvas> a small set of calls.</p>
 
   <div class="reel-head"><h2>Birds you can meet here</h2><p class="btns"><button class="round" id="prev" aria-label="Previous birds"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button class="round" id="next" aria-label="Next birds"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></p></div>
   <div class="reel" id="reel" tabindex="0" aria-label="Bird photos"></div>
@@ -141,11 +141,13 @@
 <!-- BIRDS -->
 <section class="view page" id="v-birds" hidden>
   <div class="wrap titlerow">
-    <div><h1>18 birds of the Western Ghats</h1><p>These are the endemics in the project: birds marked as living only in this mountain range. Pick one to see it up close.</p></div>
+    <div><h1>104 birds it has learned</h1><p>18 are endemics, marked as living only in the Western Ghats. The other 86 also live in other places, like the House Crow, the Asian Koel and the Indian Peafowl. Pick one to see it up close.</p></div>
     <label class="find">Find a bird<input id="bq" type="search" placeholder="English, Tamil or code"></label>
   </div>
+  <div class="wrap titlerow kinds"><div class="seg" id="segB" role="group" aria-label="Kind of bird"></div><p class="small" id="bCount" role="status"></p></div>
   <div class="plates" id="plates"></div>
-  <p class="wrap small">Scientific names follow the Tamil Nadu bird estimate 2025 list. Tamil names come from Tamil Wikipedia and are not yet checked against a second list. The endemic list is the project’s own marking and also needs a final check.</p>
+  <div class="wrap plain" id="plain"></div>
+  <p class="wrap small">Scientific names of the 18 endemics follow the Tamil Nadu bird estimate 2025 list. The other names follow the forest test set. Tamil names come from Tamil Wikipedia and are not yet checked against a second list. The endemic list is the project’s own marking and also needs a final check.</p>
 </section>
 
 <!-- RESULTS -->
